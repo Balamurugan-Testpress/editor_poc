@@ -1,0 +1,332 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Django + Tiptap (Notion-like Rich Text)</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .toolbar {
+      border: 1px solid #e2e8f0;
+      padding: 8px;
+      background: #ffffff;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      display: flex;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .toolbar button {
+      padding: 6px 12px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #374151;
+      transition: background-color 0.2s ease;
+    }
+    .toolbar button:hover {
+      background: #f1f5f9;
+    }
+    .editor {
+      border: 1px solid #e2e8f0;
+      padding: 16px;
+      min-height: 300px;
+      background: #ffffff;
+      border-radius: 8px;
+      line-height: 1.6;
+      font-size: 16px;
+      color: #2d3748;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      transition: border-color 0.2s ease;
+    }
+    .editor:focus-within {
+      border-color: #3b82f6;
+    }
+    .editor p.is-empty::before {
+      content: attr(data-placeholder);
+      color: #a0aec0;
+      pointer-events: none;
+    }
+    textarea {
+      width: 100%;
+      height: 150px;
+      margin-top: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      resize: vertical;
+    }
+    #slash-menu {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: none;
+      z-index: 1000;
+      min-width: 220px;
+      max-height: 300px;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      animation: fadeIn 0.1s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #slash-menu div {
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #2d3748;
+    }
+    #slash-menu div:hover, #slash-menu div.selected {
+      background: #f1f5f9;
+    }
+    #slash-menu div span.icon {
+      font-size: 16px;
+    }
+    .export-buttons {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .export-buttons button {
+      padding: 8px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 14px;
+      color: #374151;
+      transition: background-color 0.2s ease;
+    }
+    .export-buttons button:hover {
+      background: #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+  <h1>Notion-like Tiptap Editor</h1>
+
+  <div class="toolbar">
+    <button data-command="toggleBold">Bold</button>
+    <button data-command="toggleItalic">Italic</button>
+    <button data-command="toggleStrike">Strike</button>
+    <button data-command="toggleHeading" data-level="1">H1</button>
+    <button data-command="toggleHeading" data-level="2">H2</button>
+    <button data-command="toggleBulletList">Bullet List</button>
+    <button data-command="toggleOrderedList">Ordered List</button>
+    <button data-command="toggleBlockquote">Quote</button>
+    <button data-command="toggleCodeBlock">Code</button>
+  </div>
+
+  <div class="editor" data-placeholder="Type or paste Markdown, or type / for commands..."></div>
+  <div id="slash-menu"></div>
+  <textarea id="output" placeholder="Your output will appear here..."></textarea>
+  <div class="export-buttons">
+    <button id="exportHtml">Export HTML</button>
+    <button id="exportMd">Export Markdown</button>
+  </div>
+
+  <script type="module">
+    import { Editor } from 'https://esm.sh/@tiptap/core';
+    import StarterKit from 'https://esm.sh/@tiptap/starter-kit';
+
+    const commands = [
+      { title: 'Paragraph', command: () => editor.chain().focus().setParagraph().run(), icon: '¶' },
+      { title: 'Heading 1', command: () => editor.chain().focus().toggleHeading({ level: 1 }).run(), icon: 'H1' },
+      { title: 'Heading 2', command: () => editor.chain().focus().toggleHeading({ level: 2 }).run(), icon: 'H2' },
+      { title: 'Bullet List', command: () => editor.chain().focus().toggleBulletList().run(), icon: '•' },
+      { title: 'Ordered List', command: () => editor.chain().focus().toggleOrderedList().run(), icon: '1.' },
+      { title: 'Quote', command: () => editor.chain().focus().toggleBlockquote().run(), icon: '“' },
+      { title: 'Code Block', command: () => editor.chain().focus().toggleCodeBlock().run(), icon: '</>' },
+      { title: 'Bold', command: () => editor.chain().focus().toggleBold().run(), icon: 'B' },
+      { title: 'Italic', command: () => editor.chain().focus().toggleItalic().run(), icon: 'I' },
+      { title: 'Strike', command: () => editor.chain().focus().toggleStrike().run(), icon: 'S' },
+    ];
+
+    const editor = new Editor({
+      element: document.querySelector('.editor'),
+      extensions: [StarterKit],
+      content: '<p>Type or paste Markdown, or type / for commands...</p>',
+      onTransaction: debounce(updateSlashMenu, 100),
+      editorProps: {
+        attributes: {
+          class: 'editor-content',
+        },
+        handlePaste: async (view, event) => {
+          const text = event.clipboardData.getData('text/plain');
+          if (isMarkdown(text)) {
+            event.preventDefault();
+            const { default: MarkdownIt } = await import('https://esm.sh/markdown-it');
+            const md = new MarkdownIt({ html: true, breaks: true, linkify: true });
+            const html = md.render(text);
+            editor.commands.setContent(html);
+            return true;
+          }
+          return false;
+        },
+      },
+    });
+
+    function debounce(func, wait) {
+      let timeout;
+      return function (...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+      };
+    }
+
+    function isMarkdown(text) {
+      return /^[ \t]*(#{1,6} |[-*+]\s|>\s|```)/m.test(text);
+    }
+
+    document.querySelector('.toolbar').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-command]');
+      if (!button) return;
+      const command = button.dataset.command;
+      const level = button.dataset.level;
+      if (command === 'toggleHeading' && level) {
+        editor.chain().focus().toggleHeading({ level: parseInt(level) }).run();
+      } else if (command) {
+        editor.commands[command]();
+      }
+    });
+
+    const slashMenu = document.getElementById('slash-menu');
+    let currentRange = null;
+    let selectedIndex = 0;
+
+    function updateSlashMenu() {
+      const { state } = editor;
+      const { from, to } = state.selection;
+      const textBefore = state.doc.textBetween(Math.max(0, from - 20), from, '\n', '\0');
+      const slashIndex = textBefore.lastIndexOf('/');
+
+      if (slashIndex === -1) {
+        slashMenu.style.display = 'none';
+        currentRange = null;
+        return;
+      }
+
+      const query = textBefore.slice(slashIndex + 1).toLowerCase();
+      const filtered = commands.filter(cmd => cmd.title.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        slashMenu.style.display = 'none';
+        currentRange = null;
+        return;
+      }
+
+      currentRange = { from: from - (textBefore.length - slashIndex), to };
+      renderSlashMenu(filtered);
+
+      const view = editor.view;
+      const coords = view.coordsAtPos(currentRange.from);
+      slashMenu.style.left = `${coords.left}px`;
+      slashMenu.style.top = `${coords.bottom + 5}px`;
+      slashMenu.style.display = 'block';
+    }
+
+    function renderSlashMenu(items) {
+      if (slashMenu.children.length !== items.length) {
+        slashMenu.innerHTML = '';
+        items.forEach((item, index) => {
+          const div = document.createElement('div');
+          div.innerHTML = `<span class="icon">${item.icon}</span>${item.title}`;
+          div.dataset.index = index;
+          div.className = index === 0 ? 'slash-menu-item selected' : 'slash-menu-item';
+          slashMenu.appendChild(div);
+        });
+      } else {
+        Array.from(slashMenu.children).forEach((div, index) => {
+          if (index < items.length) {
+            div.innerHTML = `<span class="icon">${items[index].icon}</span>${items[index].title}`;
+            div.dataset.index = index;
+            div.className = index === 0 ? 'slash-menu-item selected' : 'slash-menu-item';
+          }
+        });
+      }
+
+      if (!slashMenu.dataset.handlersAttached) {
+        slashMenu.addEventListener('click', (e) => {
+          const item = e.target.closest('div[data-index]');
+          if (item && currentRange) {
+            const index = parseInt(item.dataset.index);
+            editor.chain().focus().deleteRange(currentRange).run();
+            commands[index].command();
+            slashMenu.style.display = 'none';
+            currentRange = null;
+            selectedIndex = 0;
+          }
+        });
+        slashMenu.dataset.handlersAttached = 'true';
+      }
+    }
+
+    function highlightItem(index) {
+      selectedIndex = index;
+      Array.from(slashMenu.children).forEach((child, idx) => {
+        child.className = idx === index ? 'slash-menu-item selected' : 'slash-menu-item';
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (slashMenu.style.display !== 'block') return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        highlightItem((selectedIndex + 1) % slashMenu.children.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        highlightItem((selectedIndex - 1 + slashMenu.children.length) % slashMenu.children.length);
+      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const selectedItem = slashMenu.children[selectedIndex];
+        if (selectedItem && currentRange) {
+          const index = parseInt(selectedItem.dataset.index);
+          const command = commands[index];
+          if (command) {
+            editor.chain().focus().deleteRange(currentRange).run();
+            command.command();
+            slashMenu.style.display = 'none';
+            currentRange = null;
+            selectedIndex = 0;
+          }
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        slashMenu.style.display = 'none';
+        currentRange = null;
+        selectedIndex = 0;
+        editor.chain().focus().run();
+      }
+    });
+
+import TurndownService from 'https://esm.sh/turndown';
+
+const td = new TurndownService({ headingStyle: 'atx' });
+
+document.querySelector('.export-buttons').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  if (button.id === 'exportHtml') {
+    document.getElementById('output').value = editor.getHTML();
+  } else if (button.id === 'exportMd') {
+    document.getElementById('output').value = td.turndown(editor.getHTML());
+  }
+});
+  </script>
+</body>
+</html>

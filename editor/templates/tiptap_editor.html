@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Tiptap Editor with Export</title>
+  <style>
+    .element { min-height: 150px; border: 1px solid #ccc; padding: 10px; font-family: sans-serif; }
+    textarea { width: 100%; height: 200px; margin-top: 10px; }
+    button { margin: 5px 2px; padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <h1>Tiptap with HTML & Markdown Export</h1>
+  <div class="element"></div>
+  
+  <textarea id="output" placeholder="Your output will appear here..."></textarea><br>
+
+  <button id="exportHtml">Export HTML</button>
+  <button id="exportMd">Export Markdown</button>
+
+  <script type="module">
+    import { Editor } from 'https://esm.sh/@tiptap/core'
+    import StarterKit from 'https://esm.sh/@tiptap/starter-kit'
+    // Turndown for HTML -> Markdown
+    import TurndownService from 'https://esm.sh/turndown'
+
+    const editor = new Editor({
+      element: document.querySelector('.element'),
+      extensions: [StarterKit],
+      content: '<p>Hello World!</p>',
+    })
+
+    const td = new TurndownService()
+
+    document.getElementById('exportHtml').addEventListener('click', () => {
+      const html = editor.getHTML()
+      document.getElementById('output').value = html
+    })
+
+    document.getElementById('exportMd').addEventListener('click', () => {
+      const html = editor.getHTML()
+      const md = td.turndown(html)
+      document.getElementById('output').value = md
+    })
+  </script>
+</body>
+</html>
+

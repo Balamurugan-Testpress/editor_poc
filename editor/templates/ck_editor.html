@@ -1,0 +1,45 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>CKEditor in Django</title>
+  <script src="https://cdn.ckeditor.com/ckeditor5/41.0.0/classic/ckeditor.js"></script>
+</head>
+<body>
+  <h1>Rich Text Editor</h1>
+  
+  <textarea id="editor">Hello World!</textarea>
+  <br>
+  <button id="exportHtml">Export HTML</button>
+  <button id="exportMd">Export Markdown</button>
+  <textarea id="output" style="width:100%; height:150px;"></textarea>
+
+  <script src="https://cdn.jsdelivr.net/npm/turndown@7.1.2/dist/turndown.min.js"></script>
+  <script>
+    let editorInstance;
+    const td = new TurndownService();
+
+    ClassicEditor
+      .create(document.querySelector('#editor'))
+      .then(editor => {
+        editorInstance = editor;
+      })
+      .catch(error => {
+        console.error(error);
+      });
+
+    document.getElementById('exportHtml').addEventListener('click', () => {
+      const html = editorInstance.getData();
+      document.getElementById('output').value = html;
+    });
+
+    document.getElementById('exportMd').addEventListener('click', () => {
+      const html = editorInstance.getData();
+      const md = td.turndown(html);
+      document.getElementById('output').value = md;
+    });
+  </script>
+</body>
+</html>
+

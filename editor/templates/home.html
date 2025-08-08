@@ -1,0 +1,109 @@
+<!-- {% load static %} -->
+<!-- <!DOCTYPE html> -->
+<!-- <html> -->
+<!-- <head> -->
+<!--     <title>Editor POC</title> -->
+<!--     <meta charset="utf-8"> -->
+<!--     <style> -->
+<!--         #editor-container { -->
+<!--             border: 1px solid #ccc; -->
+<!--             min-height: 200px; -->
+<!--             padding: 10px; -->
+<!--         } -->
+<!--     </style> -->
+<!-- </head> -->
+<!-- <body> -->
+<!--     <h1>Editor POC</h1> -->
+<!---->
+<!--     <select id="editor-selector"> -->
+<!--         <option value="ckeditor">CKEditor</option> -->
+<!--         <option value="tiptap">TipTap</option> -->
+<!--         <option value="blocknote">BlockNote.js</option> -->
+<!--     </select> -->
+<!---->
+<!--     <div id="editor-container"></div> -->
+<!---->
+<!--     <button id="export-html">Export HTML</button> -->
+<!--     <button id="export-md">Export Markdown</button> -->
+<!---->
+<!--     <pre id="output"></pre> -->
+<!---->
+<!--     <!-- CKEditor CDN --> -->
+<!--     <script src="https://cdn.ckeditor.com/4.22.1/standard-all/ckeditor.js"></script> -->
+<!--     <!-- Turndown for HTML → Markdown --> -->
+<!--     <script src="https://unpkg.com/turndown/dist/turndown.js"></script> -->
+<!--     <!-- Marked.js for Markdown → HTML --> -->
+<!--     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script> -->
+<!---->
+<!--     <script> -->
+<!--         let activeEditor = null; -->
+<!--         let editorInstance = null; -->
+<!---->
+<!--         function loadCKEditor() { -->
+<!--             document.getElementById('editor-container').innerHTML = '<textarea id="cked"></textarea>'; -->
+<!--             editorInstance = CKEDITOR.replace('cked'); -->
+<!--             activeEditor = 'ckeditor'; -->
+<!--         } -->
+<!---->
+<!--         function loadTipTap() { -->
+<!--             document.getElementById('editor-container').innerHTML = '<textarea id="tiptap" placeholder="TipTap placeholder"></textarea>'; -->
+<!--             // For POC, just simulate TipTap with textarea (real TipTap needs React/Vue build) -->
+<!--             editorInstance = document.getElementById('tiptap'); -->
+<!--             activeEditor = 'tiptap'; -->
+<!--         } -->
+<!---->
+<!--         function loadBlockNote() { -->
+<!--             document.getElementById('editor-container').innerHTML = '<textarea id="blocknote" placeholder="BlockNote placeholder"></textarea>'; -->
+<!--             editorInstance = document.getElementById('blocknote'); -->
+<!--             activeEditor = 'blocknote'; -->
+<!--         } -->
+<!---->
+<!--         function getHTML() { -->
+<!--             if (activeEditor === 'ckeditor') { -->
+<!--                 return editorInstance.getData(); -->
+<!--             } else { -->
+<!--                 return editorInstance.value; -->
+<!--             } -->
+<!--         } -->
+<!---->
+<!--         function getMarkdown() { -->
+<!--             let turndownService = new TurndownService(); -->
+<!--             return turndownService.turndown(getHTML()); -->
+<!--         } -->
+<!---->
+<!--         // Switch editors -->
+<!--         document.getElementById('editor-selector').addEventListener('change', function() { -->
+<!--             if (this.value === 'ckeditor') loadCKEditor(); -->
+<!--             if (this.value === 'tiptap') loadTipTap(); -->
+<!--             if (this.value === 'blocknote') loadBlockNote(); -->
+<!--         }); -->
+<!---->
+<!--         // Export buttons -->
+<!--         document.getElementById('export-html').addEventListener('click', function() { -->
+<!--             document.getElementById('output').textContent = getHTML(); -->
+<!--         }); -->
+<!---->
+<!--         document.getElementById('export-md').addEventListener('click', function() { -->
+<!--             document.getElementById('output').textContent = getMarkdown(); -->
+<!--         }); -->
+<!---->
+<!--         // Load default -->
+<!--         loadCKEditor(); -->
+<!--     </script> -->
+<!-- </body> -->
+<!-- </html> -->
+<!---->
+
+{% load static %}
+<html>
+<head>
+  <link rel="stylesheet" href="{% static 'build/style.css' %}">
+</head>
+<body>
+  <div id="lexical"></div>
+  <div id="milkdown"></div>
+  <div id="tiptap"></div>
+  <script type="module" src="{% static 'build/main.js' %}"></script>
+</body>
+</html>
+
